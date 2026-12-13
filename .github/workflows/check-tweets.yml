@@ -24,8 +24,5 @@ jobs:
 
       - name: Run bot
         env:
-          API_KEY: ${{ secrets.API_KEY }}
-          API_SECRET: ${{ secrets.API_SECRET }}
-          ACCESS_TOKEN: ${{ secrets.ACCESS_TOKEN }}
-          ACCESS_TOKEN_SECRET: ${{ secrets.ACCESS_TOKEN_SECRET }}
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
         run: python respect_check.py
