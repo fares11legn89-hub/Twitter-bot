@@ -29,6 +29,7 @@ jobs:
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
+          NITTER_INSTANCES: "nitter.kareem.one,nitter.meowing.monster,nitter.jaydenha.uk,twiiit.com,nitter.net"
         run: python respect_check.py
 
       - name: Save seen.json
