@@ -4,14 +4,13 @@ import feedparser, requests
 TOKEN = os.environ["BOT_TOKEN"]
 CHANNEL = os.environ["CHANNEL_ID"]
 NITTER = [s.strip() for s in os.environ.get(
-    "NITTER_INSTANCES", "nitter.net,nitter.privacydev.net,nitter.poast.org").split(",")]
-
+    "NITTER_INSTANCES", "nitter.mie.foundation,nitter.net").split(",")]
 
 # ====== اختر وش ينشر ======
 POST_VIDEOS = True   # تغريدات فيها فيديو
 POST_PHOTOS = True   # تغريدات فيها صور
-POST_TEXT = False    # تغريدات نص بس (بدون صور او فيديو)
-# ===========================
+POST_TEXT = False    # تغريدات نص بس
+# ==========================
 
 
 def kind(html):
@@ -27,21 +26,32 @@ def wanted(k):
     return {"video": POST_VIDEOS, "photo": POST_PHOTOS, "text": POST_TEXT}[k]
 
 
+def parse(content):
+    feed = feedparser.parse(content)
+    items = []
+    for e in feed.entries:
+        m = re.search(r"/status/(\d+)", e.get("link", ""))
+        if m:
+            body = e.get("summary", "") + e.get("description", "")
+            items.append((m.group(1), wanted(kind(body))))
+    if items or feed.feed:
+        return items
+    return None
+
+
 def fetch(user):
-    """يرجع قائمة (رقم التغريدة، فيها فيديو؟) أو None لو فشل."""
-    for host in NITTER:
+    urls = [f"https://fxtwitter.com/{user}/feed.xml"]
+    urls += [f"https://{h}/{user}/rss" for h in NITTER]
+    for url in urls:
+        host = url.split("/")[2]
         try:
-            r = requests.get(f"https://{host}/{user}/rss", timeout=15)
+            r = requests.get(url, timeout=20,
+                             headers={"User-Agent": "Mozilla/5.0"})
+            print(user, host, r.status_code)
             if r.status_code != 200:
                 continue
-            feed = feedparser.parse(r.content)
-            items = []
-            for e in feed.entries:
-                m = re.search(r"/status/(\d+)", e.get("link", ""))
-                if m:
-                    body = e.get("summary", "") + e.get("description", "")
-                    items.append((m.group(1), wanted(kind(body))))
-            if items or feed.feed:
+            items = parse(r.content)
+            if items is not None:
                 return items
         except Exception as ex:
             print(f"{user} failed on {host}: {ex}")
@@ -55,7 +65,8 @@ def send(text):
     return r.ok
 
 
-accounts = [l.strip().lstrip("@") for l in open("respect_accounts.txt", encoding="utf-8")
+accounts = [l.strip().lstrip("@")
+            for l in open("respect_accounts.txt", encoding="utf-8")
             if l.strip() and not l.startswith("#")]
 seen = json.load(open("seen.json")) if os.path.exists("seen.json") else {}
 
