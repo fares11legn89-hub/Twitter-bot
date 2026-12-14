@@ -48,13 +48,16 @@ def parse(content):
 
 
 def fetch(user):
-    urls = [f"https://fxtwitter.com/{user}/feed.xml"]
+    urls = [f"https://fxtwitter.com/{user}/feed.xml",
+            f"https://fxtwitter.com/{user}/media.xml",
+            f"https://fxtwitter.com/{user}/feed.atom.xml",
+            f"https://fxtwitter.com/{user}/feed.xml?count=40"]
     urls += [f"https://{h}/{user}/rss" for h in NITTER]
     for url in urls:
         host = url.split("/")[2]
         try:
             r = requests.get(url, timeout=20, headers=HEADERS)
-            print(user, host, r.status_code)
+            print(user, url.split("/", 3)[3], r.status_code)
             if r.status_code != 200:
                 print("  body:", r.text[:150].replace("\n", " "))
                 continue
