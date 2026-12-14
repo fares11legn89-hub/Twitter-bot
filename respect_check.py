@@ -4,13 +4,21 @@ import feedparser, requests
 TOKEN = os.environ["BOT_TOKEN"]
 CHANNEL = os.environ["CHANNEL_ID"]
 NITTER = [s.strip() for s in os.environ.get(
-    "NITTER_INSTANCES", "nitter.mie.foundation,nitter.net").split(",")]
+    "NITTER_INSTANCES", "nitter.mie.foundation").split(",")]
 
 # ====== اختر وش ينشر ======
 POST_VIDEOS = True   # تغريدات فيها فيديو
 POST_PHOTOS = True   # تغريدات فيها صور
 POST_TEXT = False    # تغريدات نص بس
 # ==========================
+
+HEADERS = {
+    "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                   "AppleWebKit/537.36 (KHTML, like Gecko) "
+                   "Chrome/124.0 Safari/537.36"),
+    "Accept": "application/rss+xml, application/xml, text/xml, */*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9",
+}
 
 
 def kind(html):
@@ -45,13 +53,14 @@ def fetch(user):
     for url in urls:
         host = url.split("/")[2]
         try:
-            r = requests.get(url, timeout=20,
-                             headers={"User-Agent": "Mozilla/5.0"})
+            r = requests.get(url, timeout=20, headers=HEADERS)
             print(user, host, r.status_code)
             if r.status_code != 200:
+                print("  body:", r.text[:150].replace("\n", " "))
                 continue
             items = parse(r.content)
             if items is not None:
+                print(f"  {user}: {len(items)} items from {host}")
                 return items
         except Exception as ex:
             print(f"{user} failed on {host}: {ex}")
